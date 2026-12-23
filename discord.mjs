@@ -18,9 +18,10 @@ export function splitSong(text) {
 }
 
 // type 2 is Discord's "Listening to", which is separate from "Playing".
+// Not named "Spotify": the real Spotify status hides any other activity with its name.
 export const song = ({ title, artist, cover, length }) => ({
   type: 2,
-  name: 'Spotify',
+  name: 'Apple Music',
   details: title,
   state: artist,
   assets: { large_image: cover },

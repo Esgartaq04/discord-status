@@ -78,7 +78,7 @@ test('showActivity handshakes, answers pings, sets the activity, reports disconn
   assert.deepEqual(received[0], { op: 0, v: 1, client_id: '42' });
   assert.equal(received[1].args.pid, process.pid);
   const { timestamps, ...activity } = received[1].args.activity;
-  assert.deepEqual(activity, { type: 2, name: 'Spotify', details: 'Song', state: 'Artist', assets: { large_image: 'https://img/1.jpg' } });
+  assert.deepEqual(activity, { type: 2, name: 'Apple Music', details: 'Song', state: 'Artist', assets: { large_image: 'https://img/1.jpg' } });
   assert.equal(timestamps.end - timestamps.start, 60);
   assert.deepEqual(received[2], { op: 4, n: 7 });
 });

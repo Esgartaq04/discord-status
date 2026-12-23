@@ -20,11 +20,11 @@ const help = `Show a fake activity on your Discord profile.
 Commands:
   play                      search for a game as you type, then show "Playing ..."
   compete                   the same, but shows "Competing in ..."
-  listen                    search for a song, then show "Listening to Spotify"
+  listen                    search for a song, then show "Listening to Apple Music"
   mine                      search for a crypto coin, then show "Watching Bitcoin being Mined"
   play <game>               "Playing Minecraft"
   compete <game>            "Competing in Minecraft", shows even while you play a real game
-  listen <song> - <artist>  "Listening to Spotify" with the song and its cover
+  listen <song> - <artist>  "Listening to Apple Music" with the song and its cover
   mine <coin>               "Watching Bitcoin being Mined" with the logo, e.g. mine btc
   list                      what you can show
   list <word>               search the games, e.g. list mario
