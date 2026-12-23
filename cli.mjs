@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { findCover } from './covers.mjs';
+import { getCoins, mining } from './coins.mjs';
+import { findCover, searchSongs } from './covers.mjs';
 import { findGame, showActivity, song, splitSong } from './discord.mjs';
-import { pickGame } from './picker.mjs';
+import { gameSearch, pick } from './picker.mjs';
 
-// Any listed application can carry a song; the song's cover replaces its picture.
-const SONG_APPLICATION = '406638244835622912';
+// Any listed application can carry a song or coin; the cover or logo replaces its picture.
+const CARRIER_APPLICATION = '406638244835622912';
+
+const interactive = process.stdin.isTTY && process.stdout.isTTY;
 
 const POPULAR = [
   'Minecraft', 'Fortnite', 'Roblox', 'VALORANT', 'League of Legends', 'Elden Ring', 'Counter-Strike 2', 'Rocket League',
@@ -17,9 +20,12 @@ const help = `Show a fake activity on your Discord profile.
 Commands:
   play                      search for a game as you type, then show "Playing ..."
   compete                   the same, but shows "Competing in ..."
+  listen                    search for a song, then show "Listening to Spotify"
+  mine                      search for a crypto coin, then show "Mining Crypto"
   play <game>               "Playing Minecraft"
   compete <game>            "Competing in Minecraft", shows even while you play a real game
   listen <song> - <artist>  "Listening to Spotify" with the song and its cover
+  mine <coin>               "Mining Crypto" with the coin's name and logo, e.g. mine btc
   list                      what you can show
   list <word>               search the games, e.g. list mario
   help                      this screen
@@ -29,6 +35,7 @@ Examples:
   discord-status play elden ring
   discord-status compete minecraft
   discord-status listen blinding lights - the weeknd
+  discord-status mine bitcoin
 
 The status stays until you press Ctrl+C. Keep the Discord desktop app open.
 Put "quotes" around a name with an apostrophe or symbols, e.g. play "baldur's gate 3".
@@ -42,8 +49,20 @@ async function getGames() {
   return res.json();
 }
 
+// Discord delays its answer by 10-20 seconds after many quick restarts of the same application.
+async function show(id, activity, message) {
+  const slow = setTimeout(() => console.log('Waiting for Discord. It can take up to 30 seconds after several quick restarts...'), 3000);
+  try {
+    await showActivity(id, activity, () => {
+      clearTimeout(slow);
+      console.log(message);
+    });
+  } finally {
+    clearTimeout(slow);
+  }
+}
+
 async function showGame(verb, type, query, id) {
-  const interactive = process.stdin.isTTY && process.stdout.isTTY;
   if (query && id) throw new Error('Use a game name or --id, not both.');
   if (!query && !id && !interactive) throw new Error(`Which game? Try: discord-status ${verb} minecraft`);
   let name = `application ${id}`;
@@ -51,7 +70,7 @@ async function showGame(verb, type, query, id) {
     console.log('Loading games...');
     const games = await getGames();
     const popular = POPULAR.slice(0, 8).map((n) => findGame(games, n).game).filter(Boolean);
-    const game = await pickGame(games, popular);
+    const game = await pick('Which game? ', popular, gameSearch(games));
     if (!game) return;
     ({ id, name } = game);
   } else if (!id) {
@@ -67,16 +86,32 @@ async function showGame(verb, type, query, id) {
     ({ id, name } = game);
   }
   const note = type === 0 ? '\nPlaying a real game too? It may cover this one; use "compete" instead.' : '';
-  await showActivity(id, { type }, () => console.log(`Discord accepted: ${name}. Press Ctrl+C to stop.${note}`));
+  await show(id, { type }, `Discord accepted: ${name}. Press Ctrl+C to stop.${note}`);
 }
 
 async function listen(query) {
-  const { title, artist } = splitSong(query);
-  if (!title) throw new Error('Which song? Try: discord-status listen blinding lights - the weeknd');
-  const cover = await findCover(title, artist);
-  await showActivity(SONG_APPLICATION, song(title, artist, cover), () =>
-    console.log(`Discord accepted: ${title}${artist ? ` by ${artist}` : ''}. Press Ctrl+C to stop.`),
+  if (!query && !interactive) throw new Error('Which song? Try: discord-status listen blinding lights - the weeknd');
+  const picked = query ? splitSong(query) : await pick('Which song? ', [], searchSongs);
+  if (!picked) return;
+  const { title, artist, cover = await findCover(title, artist) } = picked;
+  await show(
+    CARRIER_APPLICATION,
+    song(title, artist, cover),
+    `Discord accepted: ${title}${artist ? ` by ${artist}` : ''}. Press Ctrl+C to stop.`,
   );
+}
+
+async function mine(query) {
+  if (!query && !interactive) throw new Error('Which coin? Try: discord-status mine bitcoin');
+  if (!query) console.log('Loading coins...');
+  const coins = await getCoins();
+  const coin = query ? findGame(coins, query).game : await pick('Which coin? ', coins, gameSearch(coins));
+  if (!coin) {
+    if (!query) return;
+    const similar = gameSearch(coins)(query).map((c) => c.name);
+    throw new Error(`"${query}" is not one of the 250 biggest coins.${similar.length ? `\nDid you mean:\n  ${similar.join('\n  ')}` : ''}`);
+  }
+  await show(CARRIER_APPLICATION, mining(coin), `Discord accepted: Mining Crypto, ${coin.name}. Press Ctrl+C to stop.`);
 }
 
 async function list(query) {
@@ -87,7 +122,9 @@ async function list(query) {
 
 Search the rest with: discord-status list <word>
 
-Songs, with "listen": any song and artist. The cover is found for you, or a music note is shown.`);
+Songs, with "listen": any song and artist. The cover is found for you, or a music note is shown.
+
+Crypto, with "mine": the 250 biggest coins, by name or ticker.`);
     return;
   }
   const { suggestions } = findGame(games, query);
@@ -108,6 +145,7 @@ try {
   else if (command === 'play') await showGame('play', 0, query, values.id);
   else if (command === 'compete') await showGame('compete', 5, query, values.id);
   else if (command === 'listen') await listen(query);
+  else if (command === 'mine') await mine(query);
   else if (command === 'list') await list(query);
   else throw new Error(`Unknown command "${command}". Did you mean: discord-status play ${positionals.join(' ')}\nSee all commands with: discord-status help`);
 } catch (err) {

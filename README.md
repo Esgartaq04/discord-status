@@ -1,6 +1,7 @@
 # discord-status
 
-Show a fake activity on your Discord profile: a game you are not playing, or a song you are not listening to.
+Show a fake activity on your Discord profile: a game you are not playing, a song you are not
+listening to, or a crypto coin you are not mining.
 Nothing has to be installed or connected, and it never asks for your Discord password or token.
 
 Needs Windows, Node 22+ and the Discord desktop app open.
@@ -25,9 +26,12 @@ Or skip it and use `node cli.mjs` in place of `discord-status`.
 |---|---|
 | `discord-status play` | Search for a game as you type, then show "Playing ..." |
 | `discord-status compete` | The same, but shows "Competing in ..." |
+| `discord-status listen` | Search for a song as you type, then show "Listening to Spotify" |
+| `discord-status mine` | Search for a crypto coin, then show "Mining Crypto" |
 | `discord-status play <game>` | "Playing Minecraft" |
 | `discord-status compete <game>` | "Competing in Minecraft" |
 | `discord-status listen <song> - <artist>` | "Listening to Spotify" with the song and its cover |
+| `discord-status mine <coin>` | "Mining Crypto" with the coin's name and logo |
 | `discord-status list` | What you can show |
 | `discord-status list <word>` | Search the games |
 | `discord-status help` | All commands, with examples |
@@ -37,6 +41,7 @@ discord-status compete
 discord-status play elden ring
 discord-status compete minecraft
 discord-status listen blinding lights - the weeknd
+discord-status mine btc
 discord-status play "baldur's gate 3"
 ```
 
@@ -47,8 +52,12 @@ The status stays until you press Ctrl+C. Put double quotes around names with an 
 - **Playing a real game?** It can cover `play`. Use `compete`, which can show alongside it.
 - **Software or a game that is not in the list:** create an application with that name at
   https://discord.com/developers/applications and run `discord-status play --id <its application ID>`.
-- **Song covers** come from Apple's iTunes search, which receives the title and artist you type.
-  Without a match, a music note is shown. Include the artist for better matches.
+- **Song covers** come from Apple's iTunes search, which receives what you type for `listen`.
+  It allows about 20 searches a minute. A song it does not have can still be shown with
+  `discord-status listen <song> - <artist>`, with a music note as its cover. Include the artist for better matches.
+- **Coins** are the 250 biggest from CoinGecko, by name or ticker. It only sees a request for the whole list.
+  Discord shows "Competing in Mining Crypto", because that kind of status is not covered by a real game.
+- **Slow to start?** After several quick restarts, Discord can take up to 30 seconds to answer.
 - **Nothing shows up?** Turn on activity sharing in Discord's settings.
 
 ## Tests

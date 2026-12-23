@@ -35,25 +35,47 @@ export function gameSearch(games) {
   };
 }
 
-// Live search in the terminal. Resolves with the chosen game, or undefined when cancelled.
-export async function pickGame(games, popular, input = process.stdin, output = process.stdout) {
-  const search = gameSearch(games);
-  const label = 'Which game? ';
-  let query = '';
-  let selected = 0;
+// Live search in the terminal. Resolves with the chosen item, or undefined when cancelled.
+// search(query, limit, signal) returns items with a name, directly or as a promise.
+export async function pick(label, initial, search, input = process.stdin, output = process.stdout) {
   // Leave room for the prompt and the hint, or a short window scrolls the prompt away.
   const limit = Math.min(8, Math.max(1, (output.rows ?? 24) - 2));
-  let matches = popular.slice(0, limit);
+  let query = '';
+  let selected = 0;
+  let matches = initial.slice(0, limit);
+  let status = '';
+  let pending; // AbortController of the search in progress
 
   const draw = () => {
     const lines = [
       label + query,
-      ...matches.map((g, i) => (i === selected ? `\x1b[36m> ${g.name}\x1b[0m` : `  ${g.name}`)),
-      ...(matches.length ? [] : ['  No matches']),
-      '\x1b[2mUp/down to move, Enter to choose, Esc to cancel\x1b[0m',
+      ...matches.map((m, i) => (i === selected ? `\x1b[36m> ${m.name}\x1b[0m` : `  ${m.name}`)),
+      `\x1b[2m${status || 'Up/down to move, Enter to choose, Esc to cancel'}\x1b[0m`,
     ];
     // Clear from the prompt down, print, then put the cursor back after what was typed.
     output.write(`\r\x1b[J${lines.join('\n')}\x1b[${lines.length - 1}A\r\x1b[${label.length + query.length}C`);
+  };
+
+  const show = (found, message = 'No matches') => {
+    pending = undefined;
+    matches = found;
+    selected = 0;
+    status = found.length || !query.trim() ? '' : message;
+  };
+
+  const update = () => {
+    pending?.abort();
+    if (!query.trim()) return show(initial.slice(0, limit));
+    const current = new AbortController();
+    const found = search(query, limit, current.signal);
+    if (!(found instanceof Promise)) return show(found);
+    pending = current;
+    status = 'Searching...';
+    // Only the latest search may change the screen.
+    found.then(
+      (items) => current === pending && (show(items), draw()),
+      (err) => current === pending && (show([], err.message), draw()),
+    );
   };
 
   readline.emitKeypressEvents(input);
@@ -66,7 +88,8 @@ export async function pickGame(games, popular, input = process.stdin, output = p
       onKey = (str, key) => {
         if (key.name === 'escape' || (key.ctrl && key.name === 'c')) return resolve(undefined);
         if (key.name === 'return' || key.name === 'enter') {
-          if (matches[selected]) resolve(matches[selected]);
+          // While searching, the list still belongs to the previous text.
+          if (!pending && matches[selected]) resolve(matches[selected]);
           return;
         }
         if (key.name === 'up') selected = Math.max(selected - 1, 0);
@@ -75,8 +98,7 @@ export async function pickGame(games, popular, input = process.stdin, output = p
           if (key.name === 'backspace') query = [...query].slice(0, -1).join('');
           else if (str && !key.ctrl && !key.meta && str >= ' ') query += str;
           else return;
-          matches = query.trim() ? search(query, limit) : popular.slice(0, limit);
-          selected = 0;
+          update();
         }
         draw();
       };
@@ -84,6 +106,8 @@ export async function pickGame(games, popular, input = process.stdin, output = p
       draw();
     });
   } finally {
+    pending?.abort();
+    pending = undefined;
     input.off('keypress', onKey);
     input.setRawMode(false);
     input.pause();

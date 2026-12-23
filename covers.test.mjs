@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pickCover } from './covers.mjs';
+import { pickCover, toSongs } from './covers.mjs';
 
 const hit = (trackName, artistName, n) => ({ trackName, artistName, artworkUrl100: `https://img/${n}/100x100bb.jpg` });
 const results = [
@@ -18,4 +18,10 @@ test('pickCover matches title and artist, prefers the exact title, ignores accen
 test('pickCover falls back to the generic picture', () => {
   assert.match(pickCover(results, 'Halo', 'Adele'), /1f3b5/);
   assert.match(pickCover([], 'Halo'), /1f3b5/);
+});
+
+test('toSongs lists each song once, with its own cover', () => {
+  const songs = toSongs([...results, hit('Halo', 'Beyoncé', 9)], 8);
+  assert.deepEqual(songs.map((s) => s.name), ['Halo - Rockabye Baby!', 'Halo (Live) - Beyoncé', 'Halo - Beyoncé']);
+  assert.deepEqual(songs[2], { name: 'Halo - Beyoncé', title: 'Halo', artist: 'Beyoncé', cover: 'https://img/3/512x512bb.jpg' });
 });
