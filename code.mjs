@@ -29,8 +29,11 @@ export async function findIcon(file) {
   }
 }
 
+// "Watching" because a real game covers "Playing", and "VS Code" because a real extension's
+// "Visual Studio Code" status would clash with the same name.
 export const coding = ({ file, folder }, iconName) => ({
-  type: 0,
+  type: 3,
+  name: 'VS Code',
   details: `Working on ${file}`,
   state: folder && `In ${folder}`,
   assets: { large_image: icon(iconName), small_image: icon('vscode'), small_text: 'Visual Studio Code' },

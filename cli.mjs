@@ -9,8 +9,8 @@ import { gameSearch, pick } from './picker.mjs';
 // Any listed application can carry a song or coin; the cover or logo replaces its picture.
 const CARRIER_APPLICATION = '406638244835622912';
 
-// The application the VS Code extensions use, named "Visual Studio Code".
-const VSCODE_APPLICATION = '383226320970055681';
+// Not the application the real VS Code extensions use (383226320970055681), so the two do not clash.
+const CODE_APPLICATION = '443156075399872522';
 
 const interactive = process.stdin.isTTY && process.stdout.isTTY;
 
@@ -26,7 +26,7 @@ Commands:
   compete                   the same, but shows "Competing in ..."
   listen                    search for a song, then show "Listening to Apple Music"
   mine                      search for a crypto coin, then show "Watching Bitcoin being Mined"
-  code                      type a file, then show it open in "Visual Studio Code"
+  code                      type a file, then show "Watching VS Code" with that file open
   play <game>               "Playing Minecraft"
   compete <game>            "Competing in Minecraft", shows even while you play a real game
   listen <song> - <artist>  "Listening to Apple Music" with the song and its cover
@@ -131,7 +131,7 @@ async function code(query) {
   const [typed] = preview(query);
   const picked = typed ?? (await pick('Which folder/file? ', preview('my-project/app.js'), preview));
   if (!picked) return;
-  await show(VSCODE_APPLICATION, coding(picked, await findIcon(picked.file)), `Discord accepted: ${picked.name}. Press Ctrl+C to stop.`);
+  await show(CODE_APPLICATION, coding(picked, await findIcon(picked.file)), `Discord accepted: ${picked.name}. Press Ctrl+C to stop.`);
 }
 
 async function list(query) {

@@ -28,12 +28,12 @@ Or skip it and use `node cli.mjs` in place of `discord-status`.
 | `discord-status compete` | The same, but shows "Competing in ..." |
 | `discord-status listen` | Search for a song as you type, then show "Listening to Apple Music" |
 | `discord-status mine` | Search for a crypto coin, then show "Watching Bitcoin being Mined" |
-| `discord-status code` | Type a file, then show it open in "Visual Studio Code" |
+| `discord-status code` | Type a file, then show "Watching VS Code" with that file open |
 | `discord-status play <game>` | "Playing Minecraft" |
 | `discord-status compete <game>` | "Competing in Minecraft" |
 | `discord-status listen <song> - <artist>` | "Listening to Apple Music" with the song, its cover and a progress bar |
 | `discord-status mine <coin>` | "Watching Bitcoin being Mined" with the coin's logo |
-| `discord-status code <folder>/<file>` | "Visual Studio Code", "Working on app.js", "In my-project" |
+| `discord-status code <folder>/<file>` | "Watching VS Code", "Working on app.js", "In my-project" |
 | `discord-status list` | What you can show |
 | `discord-status list <word>` | Search the games |
 | `discord-status help` | All commands, with examples |

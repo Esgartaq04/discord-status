@@ -17,7 +17,8 @@ test('pickIcon uses the first matching pattern, or the text icon', () => {
   assert.equal(pickIcon(table, 'notes'), 'text');
 });
 
-test('coding leaves the folder out when there is none', () => {
+test('coding avoids the real extension name, and leaves the folder out when there is none', () => {
+  assert.equal(coding({ file: 'app.js' }, 'js').name, 'VS Code');
   assert.equal(coding({ file: 'app.js', folder: 'web' }, 'js').state, 'In web');
   assert.equal(coding({ file: 'app.js' }, 'js').state, undefined);
 });
