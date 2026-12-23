@@ -1,60 +1,102 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { findCover } from './covers.mjs';
-import { findGame, showActivity, song } from './discord.mjs';
+import { findGame, showActivity, song, splitSong } from './discord.mjs';
 
 // Any listed application can carry a song; the song's cover replaces its picture.
 const SONG_APPLICATION = '406638244835622912';
 
-const usage = `Usage:
-  discord-status <game>              e.g. discord-status elden ring
-  discord-status --id <application>  anything else, using your own Discord application ID
-  discord-status --song <title> [--artist <name>]   "Listening to Spotify"
+const POPULAR = [
+  'Minecraft', 'Fortnite', 'Roblox', 'VALORANT', 'League of Legends', 'Elden Ring', 'Counter-Strike 2', 'Rocket League',
+  'Among Us', 'Terraria', 'Stardew Valley', 'Apex Legends', 'Hollow Knight', 'The Sims 4', 'Cyberpunk 2077',
+];
 
-The status stays until you press Ctrl+C.`;
+const help = `Show a fake activity on your Discord profile.
+
+Commands:
+  play <game>               "Playing Minecraft"
+  compete <game>            "Competing in Minecraft", shows even while you play a real game
+  listen <song> - <artist>  "Listening to Spotify" with the song and its cover
+  list                      what you can show
+  list <word>               search the games, e.g. list mario
+  help                      this screen
+
+Examples:
+  discord-status play elden ring
+  discord-status compete minecraft
+  discord-status listen blinding lights - the weeknd
+
+The status stays until you press Ctrl+C. Keep the Discord desktop app open.
+Put "quotes" around a name with an apostrophe or symbols, e.g. play "baldur's gate 3".
+
+Not in the list? Create an application with that name at
+https://discord.com/developers/applications and run: discord-status play --id <its application ID>`;
+
+async function getGames() {
+  const res = await fetch('https://discord.com/api/v9/applications/detectable');
+  if (!res.ok) throw new Error(`Could not get Discord's game list (HTTP ${res.status}).`);
+  return res.json();
+}
+
+async function showGame(verb, type, query, id) {
+  if (Boolean(query) === Boolean(id)) throw new Error(`Which game? Try: discord-status ${verb} minecraft`);
+  let name = `application ${id}`;
+  if (!id) {
+    const { game, suggestions } = findGame(await getGames(), query);
+    if (!game) {
+      throw new Error(
+        `"${query}" is not in Discord's game list.\n` +
+          (suggestions.length
+            ? `Did you mean:\n  ${suggestions.slice(0, 10).join('\n  ')}`
+            : 'Search with "discord-status list <word>", or see "discord-status help" to add your own.'),
+      );
+    }
+    ({ id, name } = game);
+  }
+  const note = type === 0 ? '\nPlaying a real game too? It may cover this one; use "compete" instead.' : '';
+  await showActivity(id, { type }, () => console.log(`Discord accepted: ${name}. Press Ctrl+C to stop.${note}`));
+}
+
+async function listen(query) {
+  const { title, artist } = splitSong(query);
+  if (!title) throw new Error('Which song? Try: discord-status listen blinding lights - the weeknd');
+  const cover = await findCover(title, artist);
+  await showActivity(SONG_APPLICATION, song(title, artist, cover), () =>
+    console.log(`Discord accepted: ${title}${artist ? ` by ${artist}` : ''}. Press Ctrl+C to stop.`),
+  );
+}
+
+async function list(query) {
+  const games = await getGames();
+  if (!query) {
+    console.log(`Games, with "play" or "compete" (${games.length.toLocaleString('en')} available). Some popular ones:
+  ${POPULAR.join('\n  ')}
+
+Search the rest with: discord-status list <word>
+
+Songs, with "listen": any song and artist. The cover is found for you, or a music note is shown.`);
+    return;
+  }
+  const { suggestions } = findGame(games, query);
+  if (!suggestions.length) throw new Error(`No games found for "${query}".`);
+  console.log(suggestions.slice(0, 30).join('\n'));
+  if (suggestions.length > 30) console.log(`...and ${suggestions.length - 30} more. Add another word to narrow it down.`);
+}
 
 try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: {
-      id: { type: 'string' },
-      song: { type: 'string' },
-      artist: { type: 'string' },
-      help: { type: 'boolean', short: 'h' },
-    },
+    options: { id: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   });
-  const query = positionals.join(' ').trim();
+  const [command = 'help', ...rest] = positionals;
+  const query = rest.join(' ').trim();
 
-  if (values.help) {
-    console.log(usage);
-  } else if ([query, values.id, values.song].filter(Boolean).length !== 1 || (values.artist && !values.song)) {
-    throw new Error(usage);
-  } else if (values.song) {
-    const cover = await findCover(values.song, values.artist);
-    await showActivity(SONG_APPLICATION, song(values.song, values.artist, cover), () =>
-      console.log(`Now listening to: ${values.song}. Press Ctrl+C to stop.`),
-    );
-  } else {
-    let id = values.id;
-    let label = `application ${id}`;
-    if (!id) {
-      const res = await fetch('https://discord.com/api/v9/applications/detectable');
-      if (!res.ok) throw new Error(`Could not get Discord's game list (HTTP ${res.status}).`);
-      const { game, suggestions } = findGame(await res.json(), query);
-      if (!game) {
-        throw new Error(
-          `"${query}" is not in Discord's game list.\n` +
-            (suggestions.length
-              ? `Did you mean:\n  ${suggestions.join('\n  ')}`
-              : 'Create an application with that name at https://discord.com/developers/applications\nand run: discord-status --id <its application ID>'),
-        );
-      }
-      ({ id, name: label } = game);
-    }
-    await showActivity(id, { type: 0 }, () =>
-      console.log(`Discord accepted: ${label}. A real game may cover it. Press Ctrl+C to stop.`),
-    );
-  }
+  if (values.help || command === 'help') console.log(help);
+  else if (command === 'play') await showGame('play', 0, query, values.id);
+  else if (command === 'compete') await showGame('compete', 5, query, values.id);
+  else if (command === 'listen') await listen(query);
+  else if (command === 'list') await list(query);
+  else throw new Error(`Unknown command "${command}". Did you mean: discord-status play ${positionals.join(' ')}\nSee all commands with: discord-status help`);
 } catch (err) {
   console.error(err.message);
   process.exitCode = 1;

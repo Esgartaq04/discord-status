@@ -2,7 +2,7 @@
   "name": "discord-status",
   "version": "0.1.0",
   "private": true,
-  "description": "Show any game or software as your Discord activity, without running it",
+  "description": "Show any game or song as your Discord activity, without running it",
   "type": "module",
   "bin": "cli.mjs",
   "os": ["win32"],

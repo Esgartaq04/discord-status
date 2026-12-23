@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import net from 'node:net';
 import { test } from 'node:test';
-import { findGame, showActivity, song } from './discord.mjs';
+import { findGame, showActivity, song, splitSong } from './discord.mjs';
 
 const games = [
   { id: '1', name: 'Minecraft Dungeons', aliases: [] },
@@ -14,6 +15,22 @@ test('findGame prefers the exact name, accepts aliases, suggests partial matches
   const miss = findGame(games, 'mine');
   assert.equal(miss.game, undefined);
   assert.deepEqual(miss.suggestions, ['Minecraft Dungeons', 'Minecraft']);
+});
+
+test('splitSong separates the artist at the last dash', () => {
+  assert.deepEqual(splitSong('blinding lights - the weeknd'), { title: 'blinding lights', artist: 'the weeknd' });
+  assert.deepEqual(splitSong('Song - Remix - Artist'), { title: 'Song - Remix', artist: 'Artist' });
+  assert.deepEqual(splitSong('Anti-Hero'), { title: 'Anti-Hero' });
+});
+
+test('cli shows help by default and explains bad commands', () => {
+  const cli = (...args) => spawnSync(process.execPath, ['cli.mjs', ...args], { cwd: import.meta.dirname, encoding: 'utf8' });
+  for (const args of [[], ['help'], ['--help']]) assert.match(cli(...args).stdout, /Commands:/);
+  for (const [args, message] of [[['minecraft'], /play minecraft/], [['play'], /Which game/], [['listen'], /Which song/]]) {
+    const { status, stderr } = cli(...args);
+    assert.equal(status, 1);
+    assert.match(stderr, message);
+  }
 });
 
 const frame = (op, payload) => {

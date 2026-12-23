@@ -7,8 +7,14 @@ export function findGame(games, query) {
   const game =
     games.find((g) => g.name.toLowerCase() === q) ??
     games.find((g) => g.aliases?.some((a) => a.toLowerCase() === q));
-  const suggestions = games.map((g) => g.name).filter((n) => n.toLowerCase().includes(q)).slice(0, 10);
+  const suggestions = [...new Set(games.map((g) => g.name))].filter((n) => n.toLowerCase().includes(q));
   return { game, suggestions };
+}
+
+// "song - artist", split at the last dash because titles can contain one ("Song - Remix - Artist").
+export function splitSong(text) {
+  const at = text.lastIndexOf(' - ');
+  return at < 0 ? { title: text } : { title: text.slice(0, at).trim(), artist: text.slice(at + 3).trim() };
 }
 
 // type 2 is Discord's "Listening to", which is separate from "Playing".
