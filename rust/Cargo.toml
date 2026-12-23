@@ -1,0 +1,19 @@
+[package]
+name = "discord-status"
+version = "0.2.0"
+edition = "2021"
+description = "Show any game, song, crypto coin or code file as your Discord activity, without running it"
+license = "MIT"
+publish = false
+
+[dependencies]
+crossterm = "0.29"
+fancy-regex = "0.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+unicode-normalization = "0.1"
+ureq = { version = "3", features = ["json"] }
+
+[profile.release]
+strip = true
+lto = true

@@ -2,7 +2,7 @@
   "name": "discord-status",
   "version": "0.1.0",
   "private": true,
-  "description": "Show any game, song or crypto coin as your Discord activity, without running it",
+  "description": "Show any game, song, crypto coin or code file as your Discord activity, without running it",
   "license": "MIT",
   "type": "module",
   "bin": "cli.mjs",
