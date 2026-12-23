@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Show any game or song as your Discord activity, without running it",
+  "license": "MIT",
   "type": "module",
   "bin": "cli.mjs",
   "os": ["win32"],
