@@ -26,7 +26,7 @@ test('splitSong separates the artist at the last dash', () => {
 test('cli shows help by default and explains bad commands', () => {
   const cli = (...args) => spawnSync(process.execPath, ['cli.mjs', ...args], { cwd: import.meta.dirname, encoding: 'utf8' });
   for (const args of [[], ['help'], ['--help']]) assert.match(cli(...args).stdout, /Commands:/);
-  for (const [args, message] of [[['minecraft'], /play minecraft/], [['play'], /Which game/], [['listen'], /Which song/], [['mine'], /Which coin/]]) {
+  for (const [args, message] of [[['minecraft'], /play minecraft/], [['play'], /Which game/], [['listen'], /Which song/], [['mine'], /Which coin/], [['code'], /Which file/]]) {
     const { status, stderr } = cli(...args);
     assert.equal(status, 1);
     assert.match(stderr, message);

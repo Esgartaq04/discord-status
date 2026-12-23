@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
+import { coding, findIcon, splitPath } from './code.mjs';
 import { getCoins, mining } from './coins.mjs';
 import { findDetails, searchSongs } from './covers.mjs';
 import { findGame, showActivity, song, splitSong } from './discord.mjs';
@@ -7,6 +8,9 @@ import { gameSearch, pick } from './picker.mjs';
 
 // Any listed application can carry a song or coin; the cover or logo replaces its picture.
 const CARRIER_APPLICATION = '406638244835622912';
+
+// The application the VS Code extensions use, named "Visual Studio Code".
+const VSCODE_APPLICATION = '383226320970055681';
 
 const interactive = process.stdin.isTTY && process.stdout.isTTY;
 
@@ -22,10 +26,12 @@ Commands:
   compete                   the same, but shows "Competing in ..."
   listen                    search for a song, then show "Listening to Apple Music"
   mine                      search for a crypto coin, then show "Watching Bitcoin being Mined"
+  code                      type a file, then show it open in "Visual Studio Code"
   play <game>               "Playing Minecraft"
   compete <game>            "Competing in Minecraft", shows even while you play a real game
   listen <song> - <artist>  "Listening to Apple Music" with the song and its cover
   mine <coin>               "Watching Bitcoin being Mined" with the logo, e.g. mine btc
+  code <folder>/<file>      "Working on app.js", "In my-project"
   list                      what you can show
   list <word>               search the games, e.g. list mario
   help                      this screen
@@ -36,6 +42,7 @@ Examples:
   discord-status compete minecraft
   discord-status listen blinding lights - the weeknd
   discord-status mine bitcoin
+  discord-status code my-project/app.js
 
 The status stays until you press Ctrl+C. Keep the Discord desktop app open.
 Put "quotes" around a name with an apostrophe or symbols, e.g. play "baldur's gate 3".
@@ -115,6 +122,18 @@ async function mine(query) {
   await show(CARRIER_APPLICATION, mining(coin), `Discord accepted: Watching ${coin.name} being Mined. Press Ctrl+C to stop.`);
 }
 
+async function code(query) {
+  if (!query && !interactive) throw new Error('Which file? Try: discord-status code my-project/app.js');
+  const preview = (path) => {
+    const { file, folder } = splitPath(path);
+    return file ? [{ file, folder, name: `Working on ${file}${folder ? `, in ${folder}` : ''}` }] : [];
+  };
+  const [typed] = preview(query);
+  const picked = typed ?? (await pick('Which folder/file? ', preview('my-project/app.js'), preview));
+  if (!picked) return;
+  await show(VSCODE_APPLICATION, coding(picked, await findIcon(picked.file)), `Discord accepted: ${picked.name}. Press Ctrl+C to stop.`);
+}
+
 async function list(query) {
   const games = await getGames();
   if (!query) {
@@ -125,7 +144,9 @@ Search the rest with: discord-status list <word>
 
 Songs, with "listen": any song and artist. The cover is found for you, or a music note is shown.
 
-Crypto, with "mine": the 250 biggest coins, by name or ticker.`);
+Crypto, with "mine": the 250 biggest coins, by name or ticker.
+
+Coding, with "code": any folder and file name. They do not have to exist.`);
     return;
   }
   const { suggestions } = findGame(games, query);
@@ -147,6 +168,7 @@ try {
   else if (command === 'compete') await showGame('compete', 5, query, values.id);
   else if (command === 'listen') await listen(query);
   else if (command === 'mine') await mine(query);
+  else if (command === 'code') await code(query);
   else if (command === 'list') await list(query);
   else throw new Error(`Unknown command "${command}". Did you mean: discord-status play ${positionals.join(' ')}\nSee all commands with: discord-status help`);
 } catch (err) {
