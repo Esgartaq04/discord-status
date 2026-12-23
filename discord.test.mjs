@@ -73,13 +73,13 @@ test('showActivity handshakes, answers pings, sets the activity, reports disconn
     else if (msg.op === 4) setTimeout(() => socket.end(), 20);
   });
   let shown = 0;
-  await assert.rejects(showActivity('42', song('Song', 'Artist', 'https://img/1.jpg'), () => shown++, prefix), /closed the connection/);
+  await assert.rejects(showActivity('42', song({ title: 'Song', artist: 'Artist', cover: 'https://img/1.jpg', length: 60 }), () => shown++, prefix), /closed the connection/);
   assert.equal(shown, 1);
   assert.deepEqual(received[0], { op: 0, v: 1, client_id: '42' });
   assert.equal(received[1].args.pid, process.pid);
   const { timestamps, ...activity } = received[1].args.activity;
   assert.deepEqual(activity, { type: 2, name: 'Spotify', details: 'Song', state: 'Artist', assets: { large_image: 'https://img/1.jpg' } });
-  assert.ok(timestamps.start > 0);
+  assert.equal(timestamps.end - timestamps.start, 60);
   assert.deepEqual(received[2], { op: 4, n: 7 });
 });
 
@@ -87,4 +87,17 @@ test('showActivity surfaces a refusal and a missing Discord', async (t) => {
   const { prefix } = await fakeDiscord(t, (socket) => socket.write(frame(2, { code: 4000, message: 'Invalid Client ID' })));
   await assert.rejects(showActivity('bad', { type: 0 }, () => {}, prefix), /Invalid Client ID/);
   await assert.rejects(showActivity('42', { type: 0 }, () => {}, prefix + 'nope-'), /Is the desktop app running/);
+});
+
+test('showActivity starts a song again when it ends, but reports it once', async (t) => {
+  let sets = 0;
+  const { prefix } = await fakeDiscord(t, (socket, msg) => {
+    if (msg.op === 0) socket.write(frame(1, { cmd: 'DISPATCH', evt: 'READY' }));
+    else if (++sets === 3) socket.end();
+    else socket.write(frame(1, { cmd: 'SET_ACTIVITY', data: {} }));
+  });
+  let shown = 0;
+  await assert.rejects(showActivity('42', { type: 2, length: 250 }, () => shown++, prefix), /closed the connection/);
+  assert.equal(sets, 3);
+  assert.equal(shown, 1);
 });

@@ -27,11 +27,11 @@ Or skip it and use `node cli.mjs` in place of `discord-status`.
 | `discord-status play` | Search for a game as you type, then show "Playing ..." |
 | `discord-status compete` | The same, but shows "Competing in ..." |
 | `discord-status listen` | Search for a song as you type, then show "Listening to Spotify" |
-| `discord-status mine` | Search for a crypto coin, then show "Mining Crypto" |
+| `discord-status mine` | Search for a crypto coin, then show "Watching Bitcoin being Mined" |
 | `discord-status play <game>` | "Playing Minecraft" |
 | `discord-status compete <game>` | "Competing in Minecraft" |
-| `discord-status listen <song> - <artist>` | "Listening to Spotify" with the song and its cover |
-| `discord-status mine <coin>` | "Mining Crypto" with the coin's name and logo |
+| `discord-status listen <song> - <artist>` | "Listening to Spotify" with the song, its cover and a progress bar |
+| `discord-status mine <coin>` | "Watching Bitcoin being Mined" with the coin's logo |
 | `discord-status list` | What you can show |
 | `discord-status list <word>` | Search the games |
 | `discord-status help` | All commands, with examples |
@@ -56,7 +56,7 @@ The status stays until you press Ctrl+C. Put double quotes around names with an 
   It allows about 20 searches a minute. A song it does not have can still be shown with
   `discord-status listen <song> - <artist>`, with a music note as its cover. Include the artist for better matches.
 - **Coins** are the 250 biggest from CoinGecko, by name or ticker. It only sees a request for the whole list.
-  Discord shows "Competing in Mining Crypto", because that kind of status is not covered by a real game.
+- **Only four openings are possible:** Discord allows Playing, Listening to, Watching and Competing in, nothing custom.
 - **Slow to start?** After several quick restarts, Discord can take up to 30 seconds to answer.
 - **Nothing shows up?** Turn on activity sharing in Discord's settings.
 

@@ -6,13 +6,19 @@ const GENERIC_COVER = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets
 export const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 // The top search hit is often a cover version or an unrelated song, so require title and artist to match.
-export function pickCover(results, title, artist = '') {
+export function pickDetails(results, title, artist = '') {
   const t = fold(title);
   const matches = results.filter(
     (r) => r.artworkUrl100 && fold(r.trackName).includes(t) && fold(r.artistName).includes(fold(artist)),
   );
   const best = matches.find((r) => fold(r.trackName) === t) ?? matches[0];
-  return best?.artworkUrl100.replace('100x100', '512x512') ?? GENERIC_COVER;
+  if (!best) return { title, artist, cover: GENERIC_COVER };
+  return {
+    title: best.trackName,
+    artist: best.artistName,
+    cover: best.artworkUrl100.replace('100x100', '512x512'),
+    length: best.trackTimeMillis,
+  };
 }
 
 async function fetchSongs(term, signal) {
@@ -27,7 +33,7 @@ export function toSongs(results, limit) {
   for (const r of results) {
     const name = `${r.trackName} - ${r.artistName}`;
     if (!byName.has(name)) {
-      byName.set(name, { name, title: r.trackName, artist: r.artistName, cover: pickCover([r], r.trackName) });
+      byName.set(name, { name, ...pickDetails([r], r.trackName) });
     }
   }
   return [...byName.values()].slice(0, limit);
@@ -43,10 +49,10 @@ export async function searchSongs(query, limit, signal) {
   }
 }
 
-export async function findCover(title, artist) {
+export async function findDetails(title, artist) {
   try {
-    return pickCover(await fetchSongs(`${title} ${artist ?? ''}`.trim(), AbortSignal.timeout(5000)), title, artist);
+    return pickDetails(await fetchSongs(`${title} ${artist ?? ''}`.trim(), AbortSignal.timeout(5000)), title, artist);
   } catch {
-    return GENERIC_COVER; // a missing picture should not stop the status
+    return { title, artist, cover: GENERIC_COVER }; // a missing picture should not stop the status
   }
 }

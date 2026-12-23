@@ -9,10 +9,10 @@ export async function getCoins() {
   return toCoins(await res.json());
 }
 
-// type 5 is "Competing in", which a real game does not cover.
+// type 3 is "Watching", so this reads "Watching Bitcoin being Mined".
 export const mining = (coin) => ({
-  type: 5,
-  name: 'Mining Crypto',
+  type: 3,
+  name: `${coin.name} being Mined`,
   details: `${coin.name} (${coin.ticker})`,
   assets: { large_image: coin.logo },
 });

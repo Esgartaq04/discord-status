@@ -10,8 +10,8 @@ test('coins are found by name or ticker and shown with their logo', () => {
   ]);
   assert.equal(findGame(coins, 'bitcoin').game.ticker, 'BTC');
   assert.deepEqual(mining(findGame(coins, 'BTC').game), {
-    type: 5,
-    name: 'Mining Crypto',
+    type: 3,
+    name: 'Bitcoin being Mined',
     details: 'Bitcoin (BTC)',
     assets: { large_image: 'https://img/btc.png' },
   });

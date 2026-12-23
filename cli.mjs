@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { getCoins, mining } from './coins.mjs';
-import { findCover, searchSongs } from './covers.mjs';
+import { findDetails, searchSongs } from './covers.mjs';
 import { findGame, showActivity, song, splitSong } from './discord.mjs';
 import { gameSearch, pick } from './picker.mjs';
 
@@ -21,11 +21,11 @@ Commands:
   play                      search for a game as you type, then show "Playing ..."
   compete                   the same, but shows "Competing in ..."
   listen                    search for a song, then show "Listening to Spotify"
-  mine                      search for a crypto coin, then show "Mining Crypto"
+  mine                      search for a crypto coin, then show "Watching Bitcoin being Mined"
   play <game>               "Playing Minecraft"
   compete <game>            "Competing in Minecraft", shows even while you play a real game
   listen <song> - <artist>  "Listening to Spotify" with the song and its cover
-  mine <coin>               "Mining Crypto" with the coin's name and logo, e.g. mine btc
+  mine <coin>               "Watching Bitcoin being Mined" with the logo, e.g. mine btc
   list                      what you can show
   list <word>               search the games, e.g. list mario
   help                      this screen
@@ -91,12 +91,13 @@ async function showGame(verb, type, query, id) {
 
 async function listen(query) {
   if (!query && !interactive) throw new Error('Which song? Try: discord-status listen blinding lights - the weeknd');
-  const picked = query ? splitSong(query) : await pick('Which song? ', [], searchSongs);
-  if (!picked) return;
-  const { title, artist, cover = await findCover(title, artist) } = picked;
+  const typed = splitSong(query);
+  const details = query ? await findDetails(typed.title, typed.artist) : await pick('Which song? ', [], searchSongs);
+  if (!details) return;
+  const { title, artist } = details;
   await show(
     CARRIER_APPLICATION,
-    song(title, artist, cover),
+    song(details),
     `Discord accepted: ${title}${artist ? ` by ${artist}` : ''}. Press Ctrl+C to stop.`,
   );
 }
@@ -111,7 +112,7 @@ async function mine(query) {
     const similar = gameSearch(coins)(query).map((c) => c.name);
     throw new Error(`"${query}" is not one of the 250 biggest coins.${similar.length ? `\nDid you mean:\n  ${similar.join('\n  ')}` : ''}`);
   }
-  await show(CARRIER_APPLICATION, mining(coin), `Discord accepted: Mining Crypto, ${coin.name}. Press Ctrl+C to stop.`);
+  await show(CARRIER_APPLICATION, mining(coin), `Discord accepted: Watching ${coin.name} being Mined. Press Ctrl+C to stop.`);
 }
 
 async function list(query) {

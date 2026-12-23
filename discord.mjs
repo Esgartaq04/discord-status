@@ -18,12 +18,13 @@ export function splitSong(text) {
 }
 
 // type 2 is Discord's "Listening to", which is separate from "Playing".
-export const song = (title, artist, cover) => ({
+export const song = ({ title, artist, cover, length }) => ({
   type: 2,
   name: 'Spotify',
   details: title,
   state: artist,
   assets: { large_image: cover },
+  length,
 });
 
 // Discord numbers its pipes 0-9, one per running client.
@@ -38,9 +39,10 @@ async function openPipe(prefix) {
   throw new Error('Could not reach Discord. Is the desktop app running?');
 }
 
+// An activity with a length in ms gets a progress bar, which starts again when it ends.
 // Discord ties the activity to this connection, so this only returns by throwing.
 // shortcut: Windows pipe path only, add the Unix socket path when macOS/Linux is needed.
-export async function showActivity(clientId, activity, onShown, prefix = '\\\\.\\pipe\\discord-ipc-') {
+export async function showActivity(clientId, { length, ...activity }, onShown, prefix = '\\\\.\\pipe\\discord-ipc-') {
   const socket = await openPipe(prefix);
   const send = (op, payload) => {
     const body = Buffer.from(JSON.stringify(payload));
@@ -50,6 +52,16 @@ export async function showActivity(clientId, activity, onShown, prefix = '\\\\.\
     socket.write(Buffer.concat([header, body]));
   };
 
+  let shown = false;
+  let repeat;
+  const start = () => {
+    const now = Date.now();
+    const timestamps = { start: now, end: length && now + length };
+    send(1, { cmd: 'SET_ACTIVITY', nonce: randomUUID(), args: { pid: process.pid, activity: { ...activity, timestamps } } });
+    if (length) repeat = setTimeout(start, length);
+  };
+
+  socket.on('close', () => clearTimeout(repeat));
   send(0, { v: 1, client_id: clientId });
   let buffer = Buffer.alloc(0);
   for await (const chunk of socket) {
@@ -62,9 +74,11 @@ export async function showActivity(clientId, activity, onShown, prefix = '\\\\.\
 
       if (op === 3) send(4, msg); // ping -> pong
       else if (op === 2 || msg.evt === 'ERROR') throw new Error(`Discord refused: ${msg.message ?? msg.data?.message}`);
-      else if (msg.evt === 'READY') {
-        send(1, { cmd: 'SET_ACTIVITY', nonce: randomUUID(), args: { pid: process.pid, activity: { ...activity, timestamps: { start: Date.now() } } } });
-      } else if (msg.cmd === 'SET_ACTIVITY') onShown();
+      else if (msg.evt === 'READY') start();
+      else if (msg.cmd === 'SET_ACTIVITY' && !shown) {
+        shown = true;
+        onShown();
+      }
     }
   }
   throw new Error('Discord closed the connection, so the status is gone.');
