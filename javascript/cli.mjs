@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { coding, findIcon, splitPath } from './code.mjs';
-import { getCoins, mining } from './coins.mjs';
+import { coinApplication, getCoins, mining } from './coins.mjs';
 import { findDetails, searchSongs } from './covers.mjs';
 import { findGame, showActivity, song, splitSong } from './discord.mjs';
 import { gameSearch, pick } from './picker.mjs';
 
-// Any listed application can carry a song or coin; the cover or logo replaces its picture.
+// Any listed application can carry a song; the cover replaces its picture.
 const CARRIER_APPLICATION = '406638244835622912';
 
 // Not the application the real VS Code extensions use (383226320970055681), so the two do not clash.
@@ -112,14 +112,15 @@ async function listen(query) {
 async function mine(query) {
   if (!query && !interactive) throw new Error('Which coin? Try: discord-status mine bitcoin');
   if (!query) console.log('Loading coins...');
-  const coins = await getCoins();
+  const [coins, games] = await Promise.all([getCoins(), getGames()]);
   const coin = query ? findGame(coins, query).game : await pick('Which coin? ', coins, gameSearch(coins));
   if (!coin) {
     if (!query) return;
     const similar = gameSearch(coins)(query).map((c) => c.name);
     throw new Error(`"${query}" is not one of the 250 biggest coins.${similar.length ? `\nDid you mean:\n  ${similar.join('\n  ')}` : ''}`);
   }
-  await show(CARRIER_APPLICATION, mining(coin), `Discord accepted: Watching ${coin.name} being Mined. Press Ctrl+C to stop.`);
+  const id = coinApplication(games, coins.indexOf(coin)) ?? CARRIER_APPLICATION;
+  await show(id, mining(coin), `Discord accepted: Watching ${coin.name} being Mined. Press Ctrl+C to stop.`);
 }
 
 async function code(query) {

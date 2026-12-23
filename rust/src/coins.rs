@@ -4,7 +4,7 @@ use crate::picker::Named;
 use serde::Deserialize;
 use serde_json::json;
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, PartialEq)]
 pub struct Coin {
     pub name: String,
     symbol: String,

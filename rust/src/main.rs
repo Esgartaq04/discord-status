@@ -14,7 +14,7 @@ use std::convert::Infallible;
 use std::io::{stdin, stdout, IsTerminal};
 use std::process::ExitCode;
 
-// Any listed application can carry a song or coin; the cover or logo replaces its picture.
+// Any listed application can carry a song; the cover replaces its picture.
 const CARRIER_APPLICATION: &str = "406638244835622912";
 
 // Not the application the real VS Code extensions use (383226320970055681), so the two do not clash.
@@ -78,6 +78,8 @@ struct Game {
     name: String,
     #[serde(default)]
     aliases: Vec<String>,
+    icon_hash: Option<String>,
+    executables: Option<Vec<serde::de::IgnoredAny>>,
 }
 
 impl Named for Game {
@@ -94,6 +96,13 @@ fn get_games() -> Result<Vec<Game>, String> {
         NetError::Status(status) => format!("Could not get Discord's game list (HTTP {status})."),
         NetError::Unreachable => "Could not get Discord's game list. Are you online?".into(),
     })
+}
+
+/// Discord shows one status per application, so each coin borrows its own, by its place in the coin list.
+/// Only applications without an icon or a program Discord can detect, so no real game clashes with a coin.
+fn coin_application(games: &[Game], place: usize) -> Option<&str> {
+    let spare = |game: &&Game| game.icon_hash.is_none() && game.executables.as_ref().is_none_or(Vec::is_empty);
+    games.iter().filter(spare).nth(place).map(|game| game.id.as_str())
 }
 
 /// Unique names that contain the text.
@@ -201,6 +210,7 @@ fn mine(query: &str) -> Outcome {
         println!("Loading coins...");
     }
     let coins = coins::get_coins()?;
+    let games = get_games()?;
     let coin = if query.is_empty() {
         let Some(coin) = pick_from("Which coin? ", coins.clone(), &coins)? else {
             return Ok(());
@@ -221,7 +231,9 @@ fn mine(query: &str) -> Outcome {
         return Err(format!("\"{query}\" is not one of the 250 biggest coins.{advice}"));
     };
     let message = format!("Watching {} being Mined. Press Ctrl+C to stop.", coin.name);
-    match show(CARRIER_APPLICATION, &coins::mining(&coin), &message)? {}
+    let place = coins.iter().position(|other| *other == coin);
+    let id = place.and_then(|place| coin_application(&games, place));
+    match show(id.unwrap_or(CARRIER_APPLICATION), &coins::mining(&coin), &message)? {}
 }
 
 fn code(query: &str) -> Outcome {
@@ -329,6 +341,20 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_coin_gets_its_own_application() {
+        let games: Vec<Game> = serde_json::from_value(json!([
+            { "id": "1", "name": "a", "icon_hash": "x", "executables": [] },
+            { "id": "2", "name": "b", "icon_hash": null, "executables": [{ "name": "game.exe" }] },
+            { "id": "3", "name": "c", "icon_hash": null, "executables": [] },
+            { "id": "4", "name": "d" },
+        ]))
+        .unwrap();
+        assert_eq!(coin_application(&games, 0), Some("3"));
+        assert_eq!(coin_application(&games, 1), Some("4"));
+        assert_eq!(coin_application(&games, 2), None);
+    }
 
     #[test]
     fn explains_bad_commands() {

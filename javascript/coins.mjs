@@ -9,6 +9,10 @@ export async function getCoins() {
   return toCoins(await res.json());
 }
 
+// Discord shows one status per application, so each coin borrows its own, by its place in the coin list.
+// Only applications without an icon or a program Discord can detect, so no real game clashes with a coin.
+export const coinApplication = (games, place) => games.filter((g) => !g.icon_hash && !g.executables?.length)[place]?.id;
+
 // type 3 is "Watching", so this reads "Watching Bitcoin being Mined".
 export const mining = (coin) => ({
   type: 3,

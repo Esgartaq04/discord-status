@@ -124,7 +124,8 @@ Up/down to move, Enter to choose, Esc to cancel
   `--id` works with `compete` too.
 - **Songs:** include the artist, or you may get another artist's version. A song Apple does not have still shows
   when you type it out, with a music note as its cover and no progress bar.
-- **Coins:** the 250 biggest, by name or ticker. It is only a status, nothing is mined.
+- **Coins:** the 250 biggest, by name or ticker. It is only a status, nothing is mined. Each coin has its own
+  Discord ID, so you can run `mine` in several windows to show more than one.
 - **Files** do not have to exist, and the tool never reads yours. Only the last folder of a longer path is shown.
 - **Why "Apple Music" and "VS Code"?** The real Spotify status hides any other one named "Spotify", and a real
   VS Code extension's "Visual Studio Code" status can clash the same way.
