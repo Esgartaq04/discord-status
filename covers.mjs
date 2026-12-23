@@ -1,7 +1,7 @@
 const GENERIC_COVER = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3b5.png';
 
 // Ignore case and accents, so "beyonce" matches "Beyoncé".
-const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 // The top search hit is often a cover version or an unrelated song, so require title and artist to match.
 export function pickCover(results, title, artist = '') {

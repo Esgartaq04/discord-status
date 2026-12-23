@@ -23,6 +23,8 @@ Or skip it and use `node cli.mjs` in place of `discord-status`.
 
 | Command | What it does |
 |---|---|
+| `discord-status play` | Search for a game as you type, then show "Playing ..." |
+| `discord-status compete` | The same, but shows "Competing in ..." |
 | `discord-status play <game>` | "Playing Minecraft" |
 | `discord-status compete <game>` | "Competing in Minecraft" |
 | `discord-status listen <song> - <artist>` | "Listening to Spotify" with the song and its cover |
@@ -31,6 +33,7 @@ Or skip it and use `node cli.mjs` in place of `discord-status`.
 | `discord-status help` | All commands, with examples |
 
 ```powershell
+discord-status compete
 discord-status play elden ring
 discord-status compete minecraft
 discord-status listen blinding lights - the weeknd

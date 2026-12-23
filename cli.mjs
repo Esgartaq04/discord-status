@@ -2,6 +2,7 @@
 import { parseArgs } from 'node:util';
 import { findCover } from './covers.mjs';
 import { findGame, showActivity, song, splitSong } from './discord.mjs';
+import { pickGame } from './picker.mjs';
 
 // Any listed application can carry a song; the song's cover replaces its picture.
 const SONG_APPLICATION = '406638244835622912';
@@ -14,6 +15,8 @@ const POPULAR = [
 const help = `Show a fake activity on your Discord profile.
 
 Commands:
+  play                      search for a game as you type, then show "Playing ..."
+  compete                   the same, but shows "Competing in ..."
   play <game>               "Playing Minecraft"
   compete <game>            "Competing in Minecraft", shows even while you play a real game
   listen <song> - <artist>  "Listening to Spotify" with the song and its cover
@@ -22,6 +25,7 @@ Commands:
   help                      this screen
 
 Examples:
+  discord-status compete
   discord-status play elden ring
   discord-status compete minecraft
   discord-status listen blinding lights - the weeknd
@@ -39,9 +43,18 @@ async function getGames() {
 }
 
 async function showGame(verb, type, query, id) {
-  if (Boolean(query) === Boolean(id)) throw new Error(`Which game? Try: discord-status ${verb} minecraft`);
+  const interactive = process.stdin.isTTY && process.stdout.isTTY;
+  if (query && id) throw new Error('Use a game name or --id, not both.');
+  if (!query && !id && !interactive) throw new Error(`Which game? Try: discord-status ${verb} minecraft`);
   let name = `application ${id}`;
-  if (!id) {
+  if (!query && !id) {
+    console.log('Loading games...');
+    const games = await getGames();
+    const popular = POPULAR.slice(0, 8).map((n) => findGame(games, n).game).filter(Boolean);
+    const game = await pickGame(games, popular);
+    if (!game) return;
+    ({ id, name } = game);
+  } else if (!id) {
     const { game, suggestions } = findGame(await getGames(), query);
     if (!game) {
       throw new Error(
